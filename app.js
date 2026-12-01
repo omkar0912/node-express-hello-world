@@ -6,26 +6,31 @@ const port = process.env.PORT || 10000;
 
 app.use(express.json());
 
-// Automatically reads GEMINI_API_KEY from Render's Environment Variables
 const ai = new GoogleGenAI();
 
 app.get('/', (req, res) => {
   res.send('Heyyo :) Gemini LLM Backend is Live!');
 });
 
-// Test in browser: /ask?prompt=Explain Docker in one sentence
 app.get('/ask', async (req, res) => {
-  try {
-    const prompt = req.query.prompt || 'Say hello in a creative way!';
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.5-flash-lite',
-      contents: prompt,
-    });
-    res.json({ prompt, reply: response.text });
-  } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: error.message });
+  const prompt = req.query.prompt || 'Say hello in a creative way!';
+  const models = ['gemini-3.5-flash-lite', 'gemini-2.5-flash'];
+
+  for (const model of models) {
+    try {
+      const response = await ai.models.generateContent({
+        model,
+        contents: prompt,
+      });
+      return res.json({ model, prompt, reply: response.text });
+    } catch (error) {
+      if (error.status !== 503 && model === models[models.length - 1]) {
+        return res.status(500).json({ error: error.message });
+      }
+    }
   }
+
+  res.status(503).json({ error: 'All models are temporarily busy. Please refresh.' });
 });
 
 app.listen(port, () => {
