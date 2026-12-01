@@ -1,16 +1,33 @@
-var express=require('express');
-var app=express();
+const express = require('express');
+const { GoogleGenAI } = require('@google/genai');
 
-var routes=require('./routes/route.js');
+const app = express();
+const port = process.env.PORT || 10000;
 
-app.set('view engine','ejs');
+app.use(express.json());
 
-app.use(express.static(__dirname + '/public'));
+// Automatically reads GEMINI_API_KEY from Render's Environment Variables
+const ai = new GoogleGenAI();
 
-app.get('/',routes.home);
+app.get('/', (req, res) => {
+  res.send('Heyyo :) Gemini LLM Backend is Live!');
+});
 
-var port = process.env.PORT || 3000;
+// Test in browser: /ask?prompt=Explain Docker in one sentence
+app.get('/ask', async (req, res) => {
+  try {
+    const prompt = req.query.prompt || 'Say hello in a creative way!';
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.5-flash-lite',
+      contents: prompt,
+    });
+    res.json({ prompt, reply: response.text });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ error: error.message });
+  }
+});
 
-var server=app.listen(port,function(req,res){
-    console.log("Catch the action at http://localhost:"+port);
+app.listen(port, () => {
+  console.log(`Catch the action at http://localhost:${port}`);
 });
